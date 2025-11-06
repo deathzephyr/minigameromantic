@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uma Missão Para Você</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        /* --- VARIÁVEIS E ESTILOS GERAIS --- */
+        :root {
+            --primary-color: #ff6b9d;
+            --secondary-color: #feca57;
+            --dark-bg: #2c2c54;
+            --text-color: #f0f0f0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Lato', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: var(--text-color);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        /* --- CONTAINER DO JOGO --- */
+        #game-container {
+            width: 90%;
+            max-width: 600px;
+            height: 80vh;
+            max-height: 700px;
+            background: rgba(44, 44, 84, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            border: 3px solid var(--primary-color);
+        }
+
+        /* --- UI (PLACAR E TEMPO) --- */
+        #ui {
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: rgba(0,0,0,0.2);
+            border-radius: 17px 17px 0 0;
+        }
+
+        #ui span {
+            font-family: 'Press Start 2P', cursive;
+            color: var(--secondary-color);
+            text-shadow: 2px 2px #000;
+        }
+
+        /* --- ÁREA DO JOGO --- */
+        #game-area {
+            flex-grow: 1;
+            position: relative;
+            overflow: hidden;
+            background-image: url('https://www.transparenttextures.com/patterns/stardust.png');
+        }
+
+        /* --- JOGADOR --- */
+        #player {
+            position: absolute;
+            bottom: 10px;
+            width: 60px;
+            height: 60px;
+            background-color: var(--primary-color);
+            border-radius: 50%;
+            transition: left 0.1s linear;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            box-shadow: 0 0 15px rgba(255, 107, 157, 0.7);
+        }
+
+        /* --- ITENS CAINDO --- */
+        .falling-item {
+            position: absolute;
+            font-size: 2.5rem;
+            animation: fall linear;
+        }
+
+        @keyframes fall {
+            from { top: -50px; }
+            to { top: 100%; }
+        }
+
+        /* --- TELAS DE INÍCIO E FIM --- */
+        .screen-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            border-radius: 17px;
+            z-index: 10;
+        }
+
+        .screen-overlay h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.5rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+        }
+
+        .screen-overlay p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            max-width: 400px;
+        }
+
+        .btn {
+            background-color: var(--primary-color);
+            color: var(--dark-bg);
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, background-color 0.2s;
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        .btn:hover {
+            transform: scale(1.1);
+            background-color: var(--secondary-color);
+        }
+
+        #end-screen h2 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+
+        #end-screen.win h2 { color: #4cd137; }
+        #end-screen.lose h2 { color: #e74c3c; }
+
+        #end-screen p {
+            font-size: 1.5rem;
+            font-style: italic;
+            line-height: 1.6;
+        }
+        
+        /* --- RESPONSIVIDADE --- */
+        @media (max-width: 600px) {
+            #ui span { font-size: 0.9rem; }
+            .screen-overlay h1 { font-size: 2.5rem; }
+            .screen-overlay p { font-size: 1rem; }
+            .btn { font-size: 1rem; padding: 12px 25px; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- UI DO JOGO -->
+        <div id="ui">
+            <span>Pontos: <span id="score">0</span></span>
+            <span>Tempo: <span id="timer">30</span></span>
+        </div>
+
+        <!-- ÁREA ONDE O JOGO ACONTECE -->
+        <div id="game-area">
+            <div id="player">😊</div>
+        </div>
+
+        <!-- TELA INICIAL -->
+        <div id="start-screen" class="screen-overlay">
+            <h1>Uma Missão Para Você</h1>
+            <p>Pegue 20 corações em 30 segundos! Mas cuidado com as nuvens... Use as setas ← → ou deslize o dedo na tela. Boa sorte, meu amor!</p>
+            <button class="btn" onclick="startGame()">Jogar</button>
+        </div>
+
+        <!-- TELA FINAL -->
+        <div id="end-screen" class="screen-overlay" style="display: none;">
+            <h2 id="end-title"></h2>
+            <p id="end-message"></p>
+            <button class="btn" onclick="resetGame()">Jogar Novamente</button>
+        </div>
+    </div>
+
+    <script>
+        // --- VARIÁVEIS DO JOGO ---
+        const gameArea = document.getElementById('game-area');
+        const player = document.getElementById('player');
+        const scoreElement = document.getElementById('score');
+        const timerElement = document.getElementById('timer');
+        const startScreen = document.getElementById('start-screen');
+        const endScreen = document.getElementById('end-screen');
+        const endTitle = document.getElementById('end-title');
+        const endMessage = document.getElementById('end-message');
+
+        let score = 0;
+        let timeLeft = 30;
+        let gameInterval;
+        let timerInterval;
+        let isGameRunning = false;
+        let playerPosition = gameArea.offsetWidth / 2 - 30; // Posição inicial do jogador
+
+        // --- CONFIGURAÇÕES (PERSONALIZE AQUI) ---
+        const TARGET_SCORE = 20; // Pontos para ganhar
+        const GAME_DURATION = 30; // Duração em segundos
+        const PLAYER_SPEED = 20; // Velocidade de movimento do jogador
+        const FALL_SPEED = 3000; // Velocidade de queda dos itens (em milissegundos)
+
+        // --- MENSAGENS (PERSONALIZE AQUI) ---
+        const WIN_MESSAGE = "Você GANHOU! Parabéns, meu amor! Seu prêmio é um... O que a madame quer de premio? Acho que minha princesa gostaria de escolher ❤️";
+        const LOSE_MESSAGE = "Você perdeu... Mas não tem problema! Agora você me deve 10 beijos (e um abraço bem apertado) para pagar a sua dívida! 😘";
+
+        // --- LÓGICA DO JOGO ---
+        function startGame() {
+            startScreen.style.display = 'none';
+            isGameRunning = true;
+            score = 0;
+            timeLeft = GAME_DURATION;
+            updateUI();
+            
+            // Posiciona o jogador no centro
+            playerPosition = gameArea.offsetWidth / 2 - 30;
+            player.style.left = playerPosition + 'px';
+
+            // Inicia os loops
+            gameInterval = setInterval(spawnItem, 800); // Cria um item a cada 800ms
+            timerInterval = setInterval(updateTimer, 1000);
+        }
+
+        function spawnItem() {
+            if (!isGameRunning) return;
+
+            const item = document.createElement('div');
+            item.classList.add('falling-item');
+            
+            // 70% de chance de ser coração, 30% de ser nuvem
+            const isHeart = Math.random() > 0.3;
+            item.textContent = isHeart ? '❤️' : '☁️';
+            item.dataset.type = isHeart ? 'heart' : 'cloud';
+
+            // Posição horizontal aleatória
+            const randomX = Math.random() * (gameArea.offsetWidth - 50);
+            item.style.left = randomX + 'px';
+            
+            // Define a velocidade de queda
+            item.style.animationDuration = FALL_SPEED + 'ms';
+
+            gameArea.appendChild(item);
+
+            // Remove o item quando a animação termina
+            item.addEventListener('animationend', () => {
+                item.remove();
+            });
+        }
+
+        function updateTimer() {
+            timeLeft--;
+            timerElement.textContent = timeLeft;
+            if (timeLeft <= 0) {
+                endGame();
+            }
+        }
+
+        function updateUI() {
+            scoreElement.textContent = score;
+            timerElement.textContent = timeLeft;
+        }
+
+        function endGame() {
+            isGameRunning = false;
+            clearInterval(gameInterval);
+            clearInterval(timerInterval);
+            
+            // Limpa itens restantes
+            document.querySelectorAll('.falling-item').forEach(item => item.remove());
+
+            // Verifica se ganhou ou perdeu
+            const won = score >= TARGET_SCORE;
+            endScreen.className = 'screen-overlay ' + (won ? 'win' : 'lose');
+            endTitle.textContent = won ? 'Vitória!' : 'Tempo Esgotado!';
+            endMessage.textContent = won ? WIN_MESSAGE : LOSE_MESSAGE;
+            
+            endScreen.style.display = 'flex';
+        }
+
+        function resetGame() {
+            endScreen.style.display = 'none';
+            startScreen.style.display = 'flex';
+        }
+
+        // --- CONTROLE DO JOGADOR ---
+        document.addEventListener('keydown', (e) => {
+            if (!isGameRunning) return;
+            if (e.key === 'ArrowLeft') {
+                movePlayer(-PLAYER_SPEED);
+            } else if (e.key === 'ArrowRight') {
+                movePlayer(PLAYER_SPEED);
+            }
+        });
+
+        // Controle para mobile (deslizar)
+        let touchStartX = 0;
+        gameArea.addEventListener('touchstart', (e) => {
+            touchStartX = e.touches[0].clientX;
+        });
+
+        gameArea.addEventListener('touchmove', (e) => {
+            if (!isGameRunning) return;
+            e.preventDefault(); // Impede a rolagem da página
+            const touchX = e.touches[0].clientX;
+            const diffX = touchX - touchStartX;
+            if (Math.abs(diffX) > 5) { // Sensibilidade do toque
+                movePlayer(diffX > 0 ? PLAYER_SPEED : -PLAYER_SPEED);
+                touchStartX = touchX; // Atualiza a posição inicial para o próximo movimento
+            }
+        });
+
+        function movePlayer(delta) {
+            playerPosition += delta;
+            // Limita o jogador a não sair da área do jogo
+            if (playerPosition < 0) playerPosition = 0;
+            if (playerPosition > gameArea.offsetWidth - 60) playerPosition = gameArea.offsetWidth - 60;
+            player.style.left = playerPosition + 'px';
+        }
+
+        // --- DETECÇÃO DE COLISÃO ---
+        setInterval(() => {
+            if (!isGameRunning) return;
+            
+            const playerRect = player.getBoundingClientRect();
+            const items = document.querySelectorAll('.falling-item');
+
+            items.forEach(item => {
+                const itemRect = item.getBoundingClientRect();
+                
+                // Verifica se houve colisão
+                if (
+                    playerRect.left < itemRect.left + itemRect.width &&
+                    playerRect.left + playerRect.width > itemRect.left &&
+                    playerRect.top < itemRect.top + itemRect.height &&
+                    playerRect.top + playerRect.height > itemRect.top
+                ) {
+                    if (item.dataset.type === 'heart') {
+                        score++;
+                    } else {
+                        score = Math.max(0, score - 5); // Perde 5 pontos se pegar a nuvem
+                    }
+                    updateUI();
+                    item.remove(); // Remove o item após a colisão
+
+                    // Verifica condição de vitória antecipada
+                    if (score >= TARGET_SCORE) {
+                        endGame();
+                    }
+                }
+            });
+        }, 50); // Verifica colisão a cada 50ms
+
+    </script>
+
+</body>
+</html>
